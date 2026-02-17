@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src ws://127.0.0.1:8765 http://127.0.0.1:8765; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com;">
+  <title>Claude Orchestrator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Draggable title bar -->
+    <div id="titlebar">
+      <div id="titlebar-left">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+        </svg>
+        <span>Claude Orchestrator</span>
+      </div>
+      <div id="titlebar-right">
+        <div id="connection-status">
+          <span class="status-dot" id="ws-dot"></span>
+          <span id="ws-label">Connecting...</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="content">
+      <!-- Sidebar -->
+      <div id="sidebar">
+        <div class="sidebar-section">
+          <div class="sidebar-section-header">
+            <span>PROJECTS</span>
+            <button id="add-project-btn" title="Add project">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </button>
+          </div>
+          <div id="project-list"></div>
+        </div>
+
+        <div class="sidebar-section snapshots-section">
+          <div class="sidebar-section-header">
+            <span>SNAPSHOTS</span>
+            <button id="add-snapshot-btn" title="New snapshot">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </button>
+          </div>
+          <div id="snapshot-list"></div>
+        </div>
+
+        <div class="sidebar-section plans-section">
+          <div class="sidebar-section-header">
+            <span>PLANS</span>
+            <button id="add-plan-btn" title="New plan">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </button>
+          </div>
+          <div id="plan-list"></div>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-header">
+            <span>AGENTS</span>
+            <span id="agent-count" class="count-badge">0</span>
+          </div>
+          <div id="agent-list"></div>
+        </div>
+      </div>
+
+      <!-- Resize handle between sidebar and main -->
+      <div id="sidebar-resize-handle"></div>
+
+      <!-- Main area -->
+      <div id="main">
+        <div id="empty-state">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.3">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+          </svg>
+          <p>Select a project and enter a prompt to spawn an agent</p>
+        </div>
+        <div id="snapshot-detail" style="display:none"></div>
+        <div id="plan-detail" style="display:none"></div>
+        <div id="agent-panels"></div>
+      </div>
+
+    <!-- Plan modal -->
+    <div id="plan-modal" class="modal-overlay" style="display:none">
+      <div class="modal">
+        <div class="modal-header">New Plan</div>
+        <label class="modal-label">Name
+          <input type="text" id="plan-name-input" placeholder="e.g. Add authentication" spellcheck="false" />
+        </label>
+        <label class="modal-label">Objective
+          <textarea id="plan-objective-input" rows="4" placeholder="Describe what you want to achieve..." spellcheck="false"></textarea>
+        </label>
+        <div class="modal-actions">
+          <button id="plan-cancel-btn" class="modal-btn secondary">Cancel</button>
+          <button id="plan-create-btn" class="modal-btn primary">Create Plan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Snapshot context menu -->
+    <div id="snapshot-context-menu" class="context-menu" style="display:none">
+      <div class="context-menu-item" data-action="refresh">Refresh Snapshot</div>
+      <div class="context-menu-item" data-action="delete">Delete Snapshot</div>
+    </div>
+
+    <!-- Agent context menu -->
+    <div id="agent-context-menu" class="context-menu" style="display:none">
+      <div class="context-menu-item" data-action="go-to-task">Go to Plan Task</div>
+      <div class="context-menu-item" data-action="open-folder">Open Project Folder</div>
+      <div class="context-menu-divider" data-group="nav"></div>
+      <div class="context-menu-item" data-action="copy-session-id">Copy Session ID</div>
+      <div class="context-menu-item" data-action="copy-prompt">Copy Prompt</div>
+      <div class="context-menu-item" data-action="copy-result">Copy Result</div>
+      <div class="context-menu-divider" data-group="copy"></div>
+      <div class="context-menu-item" data-action="continue">Continue...</div>
+      <div class="context-menu-item" data-action="retry">Retry</div>
+      <div class="context-menu-item" data-action="rerun">Re-run</div>
+      <div class="context-menu-item" data-action="create-plan">Create Plan from Result</div>
+      <div class="context-menu-divider" data-group="action"></div>
+      <div class="context-menu-item context-menu-danger" data-action="kill">Kill</div>
+      <div class="context-menu-item context-menu-danger" data-action="remove">Remove</div>
+    </div>
+
+    <!-- Continue agent modal -->
+    <div id="continue-modal" class="modal-overlay" style="display:none">
+      <div class="modal">
+        <div class="modal-header">Continue Agent</div>
+        <label class="modal-label">Follow-up prompt
+          <textarea id="continue-prompt-input" rows="4" placeholder="What should the agent do next?" spellcheck="false"></textarea>
+        </label>
+        <div class="modal-actions">
+          <button id="continue-cancel-btn" class="modal-btn secondary">Cancel</button>
+          <button id="continue-send-btn" class="modal-btn primary">Send</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Snapshot modal -->
+    <div id="snapshot-modal" class="modal-overlay" style="display:none">
+      <div class="modal">
+        <div class="modal-header">New Context Snapshot</div>
+        <label class="modal-label">Name
+          <input type="text" id="snapshot-name-input" placeholder="e.g. Frontend Components" spellcheck="false" />
+        </label>
+        <label class="modal-label">Focus Area
+          <textarea id="snapshot-focus-input" placeholder="What should this snapshot cover? e.g.&#10;&#10;Frontend only: all HTML, CSS, and JS files in the frontend/ directory. Map out every component, event handler, DOM structure, and how they connect. Ignore the backend entirely." rows="5" spellcheck="false"></textarea>
+        </label>
+        <div class="modal-hint">Leave empty for a general full-project overview. Be specific for targeted snapshots.</div>
+        <div class="modal-actions">
+          <button id="snapshot-cancel-btn" class="modal-btn secondary">Cancel</button>
+          <button id="snapshot-create-btn" class="modal-btn primary">Create &amp; Build</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add task modal -->
+    <div id="task-modal" class="modal-overlay" style="display:none">
+      <div class="modal">
+        <div class="modal-header">Add Task</div>
+        <label class="modal-label">Prompt
+          <textarea id="task-prompt-input" rows="3" placeholder="What should this task do?" spellcheck="false"></textarea>
+        </label>
+        <label class="modal-label">Role
+          <select id="task-role-input">
+            <option value="worker">Worker</option>
+            <option value="reviewer">Reviewer</option>
+            <option value="plan-update">Plan Update</option>
+          </select>
+        </label>
+        <label class="modal-label">Dependencies
+          <div id="task-deps-list" class="deps-checklist"></div>
+        </label>
+        <div class="modal-actions">
+          <button id="task-cancel-btn" class="modal-btn secondary">Cancel</button>
+          <button id="task-create-btn" class="modal-btn primary">Add Task</button>
+        </div>
+      </div>
+    </div>
+    </div>
+
+    <!-- Bottom prompt bar -->
+    <div id="prompt-bar">
+      <select id="project-select">
+        <option value="">No project selected</option>
+      </select>
+      <div id="prompt-input-wrap">
+        <input type="text" id="prompt-input" placeholder="What should Claude do?" spellcheck="false" />
+      </div>
+      <button id="run-btn" disabled>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="5 3 19 12 5 21 5 3"/>
+        </svg>
+        Run
+      </button>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
