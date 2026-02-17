@@ -43,6 +43,11 @@ body {
   height: 100vh;
 }
 
+/* Windows frameless window extends past screen bounds when maximized */
+body.maximized #app {
+  padding-bottom: 8px;
+}
+
 #titlebar {
   height: 36px;
   background: var(--bg-root);
@@ -283,6 +288,7 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
   flex: 1;
+  min-width: 0;
 }
 
 /* ── Agent snapshot tags ──────────────────────────── */
@@ -290,7 +296,9 @@ body {
 .agent-panel-snap-tags {
   display: flex;
   gap: 3px;
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-width: 0;
+  flex-wrap: wrap;
 }
 
 .agent-snap-tag {
@@ -300,14 +308,9 @@ body {
   border-radius: 6px;
   background: rgba(192, 132, 252, 0.12);
   color: var(--accent);
-  max-width: 70px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.agent-sidebar-item .agent-snap-tags {
-  max-width: 90px;
 }
 
 /* ── Sidebar resize handle ──────────────────────────── */

@@ -1,3 +1,10 @@
+// ── Maximize fix for Windows frameless window ────────────
+if (window.electronAPI?.onMaximizeChange) {
+  window.electronAPI.onMaximizeChange((isMaximized) => {
+    document.body.classList.toggle("maximized", isMaximized);
+  });
+}
+
 // ── State ─────────────────────────────────────────────────
 const API = window.electronAPI?.backendUrl || "http://127.0.0.1:8765";
 const WS_URL = window.electronAPI?.wsUrl || "ws://127.0.0.1:8765/ws";
@@ -150,15 +157,13 @@ function getAgentLabel(id) {
   const agent = agents[id];
   if (!agent) return id;
   const prompt = agent.prompt || "";
-  // Plan task agents: extract the "Your task:" section from enriched prompt
-  if (prompt.startsWith("## Plan:")) {
-    const match = prompt.match(/## Your task:\n?([\s\S]*)/);
-    if (match) return match[1].trim().split("\n")[0].slice(0, 80);
-  }
+  // Plan task agents or enriched direct chats: extract the "Your task:" section
+  const taskMatch = prompt.match(/## Your task:\n?([\s\S]*)/);
+  if (taskMatch) return taskMatch[1].trim().split("\n")[0].slice(0, 80);
   // Planner agents
   if (prompt.includes("You are a planning agent")) return "Generating tasks...";
   // Snapshot builders
-  if (prompt.includes("Explore the following project") || prompt.includes("context snapshot")) return "Building snapshot...";
+  if (prompt.includes("Explore the following project") || prompt.includes("codebase analyst producing a")) return "Building snapshot...";
   // Default: first line, truncated
   return prompt.split("\n")[0].slice(0, 80) || id;
 }

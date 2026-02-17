@@ -23,6 +23,17 @@ function createWindow() {
   });
   mainWindow.maximize();
   mainWindow.loadFile("index.html");
+
+  // Fix frameless window clipping on Windows when maximized
+  mainWindow.on("maximize", () => {
+    mainWindow.webContents.send("maximize-change", true);
+  });
+  mainWindow.on("unmaximize", () => {
+    mainWindow.webContents.send("maximize-change", false);
+  });
+  mainWindow.webContents.on("did-finish-load", () => {
+    mainWindow.webContents.send("maximize-change", mainWindow.isMaximized());
+  });
 }
 
 ipcMain.handle("select-directory", async () => {
